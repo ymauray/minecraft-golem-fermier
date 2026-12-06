@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "golemfermier",
+	"version": "${version}",
+	"name": "Golem Fermier",
+	"description": "Ajoute le golem fermier : cuivre + redstone + foin. Il récolte le blé mûr autour de son point d'attache, replante, et range la récolte dans un coffre.",
+	"authors": [
+		"Yannick"
+	],
+	"license": "CC0-1.0",
+	"icon": "assets/golemfermier/icon.png",
+	"environment": "*",
+	"mixins": [
+		"golemfermier.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.0",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"entrypoints": {
+		"main": [
+			"fr.golemfermier.GolemFermier"
+		],
+		"client": [
+			"fr.golemfermier.GolemFermierClient"
+		]
+	}
+}
