@@ -34,12 +34,14 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Tout le travail du golem fermier, autour de son point d'attache :
- * récolter le blé mûr (et replanter), ranger la récolte dans un coffre, sinon flâner près de chez lui.
- * Le blé est porté dans la main droite, les graines en trop dans la main gauche.
+ * récolter le blé mûr (et replanter) ou la canne à sucre haute de 3 blocs (en laissant la base),
+ * ranger la récolte dans un coffre, sinon flâner près de chez lui.
+ * La récolte est portée dans la main droite, les graines en trop dans la main gauche.
  */
 public class FarmerWork extends Behavior<CopperGolem> {
 	private static final int VERTICAL_RADIUS = 4;
-	private static final int MAX_CARRIED = 32;          // part ranger au-delà (blé, main droite)
+	private static final int MAX_CARRIED = 32;          // part ranger au-delà (récolte, main droite)
+	private static final int CANE_HEIGHT = 3;           // la canne est coupée quand elle atteint cette hauteur
 	private static final int MAX_SEEDS = 64;            // graines en trop, main gauche
 	private static final int MAX_TICKS_PER_TARGET = 200; // 10 s pour atteindre une cible, sinon abandon
 	private static final long FORGET_AFTER = 1200L;      // une cible abandonnée est ignorée 1 min
@@ -111,7 +113,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 
 	private void decide(ServerLevel level, FarmerGolem golem, long now) {
 		ignored.values().removeIf(until -> until < now);
-		BlockPos crop = canCarryMore(golem) ? findRipeWheat(level, golem) : null;
+		BlockPos crop = canCarryMore(golem) ? findRipe(level, golem) : null;
 		if (crop != null) {
 			setTask(golem, Task.HARVEST, crop);
 			return;
@@ -149,7 +151,9 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		actionTicks = 0;
 		golem.setState(CopperGolemState.IDLE);
 		if (newTarget != null) {
-			int closeEnough = newTask == Task.HARVEST ? 0 : 1;
+			// Le blé se récolte en marchant dessus ; la canne, depuis le bord (elle borde souvent l'eau).
+			boolean onTheCrop = newTask == Task.HARVEST && ((FarmerGolem) golem).getJob() == FarmerJob.WHEAT;
+			int closeEnough = onTheCrop ? 0 : 1;
 			BehaviorUtils.setWalkAndLookTargetMemories(golem, newTarget, SPEED, closeEnough);
 		}
 	}
@@ -174,24 +178,29 @@ public class FarmerWork extends Behavior<CopperGolem> {
 			}
 			return;
 		}
-		if (!isRipeWheat(level.getBlockState(target))) {
+		FarmerJob job = golem.getJob();
+		if (!isRipe(level, target, job)) {
 			idle(golem, now);
 			return;
 		}
-		if (isNear(golem, target, 1.0, 1.5)) {
+		double reach = job == FarmerJob.WHEAT ? 1.0 : 1.6;
+		if (isNear(golem, target, reach, 1.5)) {
 			golem.getNavigation().stop();
-			golem.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(target));
-			harvest(level, golem, target);
+			golem.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(job == FarmerJob.WHEAT ? target : target.above()));
+			switch (job) {
+				case WHEAT -> harvestWheat(level, golem, target);
+				case SUGAR_CANE -> harvestSugarCane(level, golem, target);
+			}
 			golem.setState(CopperGolemState.GETTING_ITEM);
 			actionTicks = 15;
 		} else if (++ticksOnTarget > MAX_TICKS_PER_TARGET) {
 			giveUp(level, golem, now);
 		} else if (!golem.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)) {
-			BehaviorUtils.setWalkAndLookTargetMemories(golem, target, SPEED, 0);
+			BehaviorUtils.setWalkAndLookTargetMemories(golem, target, SPEED, job == FarmerJob.WHEAT ? 0 : 1);
 		}
 	}
 
-	private static void harvest(ServerLevel level, FarmerGolem golem, BlockPos pos) {
+	private static void harvestWheat(ServerLevel level, FarmerGolem golem, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		List<ItemStack> drops = Block.getDrops(state, level, pos, null, golem, ItemStack.EMPTY);
 
@@ -231,6 +240,30 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		}
 	}
 
+	/** Coupe la canne au-dessus de la base (de haut en bas, pour que rien ne tombe) et garde la récolte en main. */
+	private static void harvestSugarCane(ServerLevel level, FarmerGolem golem, BlockPos base) {
+		BlockPos top = base.above();
+		while (level.getBlockState(top.above()).is(Blocks.SUGAR_CANE)) {
+			top = top.above();
+		}
+		ItemStack hand = golem.getMainHandItem();
+		for (BlockPos p = top; p.getY() > base.getY(); p = p.below()) {
+			BlockState state = level.getBlockState(p);
+			for (ItemStack drop : Block.getDrops(state, level, p, null, golem, ItemStack.EMPTY)) {
+				if (drop.is(Items.SUGAR_CANE)) {
+					hand = merge(hand, drop, MAX_CARRIED * 2);
+				}
+			}
+			level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, p, Block.getId(state));
+			level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+			level.gameEvent(GameEvent.BLOCK_DESTROY, p, GameEvent.Context.of(golem, state));
+		}
+		if (!hand.isEmpty()) {
+			golem.setItemSlot(EquipmentSlot.MAINHAND, hand);
+			golem.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+		}
+	}
+
 	/** Ajoute {@code add} à {@code into} (même objet), sans dépasser {@code max}. */
 	private static ItemStack merge(ItemStack into, ItemStack add, int max) {
 		if (into.isEmpty()) {
@@ -244,7 +277,8 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		return into;
 	}
 
-	private @Nullable BlockPos findRipeWheat(ServerLevel level, FarmerGolem golem) {
+	private @Nullable BlockPos findRipe(ServerLevel level, FarmerGolem golem) {
+		FarmerJob job = golem.getJob();
 		BlockPos home = golem.getHome();
 		BlockPos from = golem.blockPosition();
 		BlockPos best = null;
@@ -255,7 +289,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 			for (int dx = -r; dx <= r; dx++) {
 				for (int dz = -r; dz <= r; dz++) {
 					p.set(home.getX() + dx, home.getY() + dy, home.getZ() + dz);
-					if (!level.isLoaded(p) || !isRipeWheat(level.getBlockState(p))) {
+					if (!level.isLoaded(p) || !isRipe(level, p, job)) {
 						continue;
 					}
 					double dist = p.distSqr(from);
@@ -269,14 +303,22 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		return best;
 	}
 
-	private static boolean isRipeWheat(BlockState state) {
-		return state.is(Blocks.WHEAT) && state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
+	/** Blé : le plant mûr. Canne à sucre : la base (posée sur autre chose que de la canne) d'une tige assez haute. */
+	private static boolean isRipe(ServerLevel level, BlockPos pos, FarmerJob job) {
+		BlockState state = level.getBlockState(pos);
+		return switch (job) {
+			case WHEAT -> state.is(Blocks.WHEAT) && state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
+			case SUGAR_CANE -> state.is(Blocks.SUGAR_CANE) && !level.getBlockState(pos.below()).is(Blocks.SUGAR_CANE)
+					&& level.getBlockState(pos.above(CANE_HEIGHT - 1)).is(Blocks.SUGAR_CANE)
+					&& level.getBlockState(pos.above()).is(Blocks.SUGAR_CANE);
+		};
 	}
 
-	private static boolean canCarryMore(CopperGolem golem) {
+	private static boolean canCarryMore(FarmerGolem golem) {
 		ItemStack hand = golem.getMainHandItem();
 		ItemStack off = golem.getOffhandItem();
-		boolean handOk = hand.isEmpty() || (hand.is(Items.WHEAT) && hand.getCount() < MAX_CARRIED);
+		// S'il porte encore la récolte d'une ancienne spécialisation, il va d'abord la ranger.
+		boolean handOk = hand.isEmpty() || (golem.getJob().isProduct(hand) && hand.getCount() < MAX_CARRIED);
 		boolean offOk = off.isEmpty() || (off.is(Items.WHEAT_SEEDS) && off.getCount() < MAX_SEEDS);
 		return handOk && offOk;
 	}
