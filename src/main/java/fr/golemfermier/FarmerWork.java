@@ -34,14 +34,14 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Tout le travail du golem fermier, autour de son point d'attache :
- * récolter le blé mûr (et replanter) ou la canne à sucre haute de 3 blocs (en laissant la base),
+ * récolter le blé mûr (et replanter), ou couper la canne à sucre et le bambou assez hauts (en laissant la base),
  * ranger la récolte dans un coffre, sinon flâner près de chez lui.
  * La récolte est portée dans la main droite, les graines en trop dans la main gauche.
  */
 public class FarmerWork extends Behavior<CopperGolem> {
 	private static final int VERTICAL_RADIUS = 4;
 	private static final int MAX_CARRIED = 32;          // part ranger au-delà (récolte, main droite)
-	private static final int CANE_HEIGHT = 3;           // la canne est coupée quand elle atteint cette hauteur
+	private static final int MAX_STALK = 16;            // hauteur maximale d'une tige (bambou)
 	private static final int MAX_SEEDS = 64;            // graines en trop, main gauche
 	private static final int MAX_TICKS_PER_TARGET = 200; // 10 s pour atteindre une cible, sinon abandon
 	private static final long FORGET_AFTER = 1200L;      // une cible abandonnée est ignorée 1 min
@@ -151,11 +151,54 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		actionTicks = 0;
 		golem.setState(CopperGolemState.IDLE);
 		if (newTarget != null) {
-			// Le blé se récolte en marchant dessus ; la canne, depuis le bord (elle borde souvent l'eau).
-			boolean onTheCrop = newTask == Task.HARVEST && ((FarmerGolem) golem).getJob() == FarmerJob.WHEAT;
-			int closeEnough = onTheCrop ? 0 : 1;
-			BehaviorUtils.setWalkAndLookTargetMemories(golem, newTarget, SPEED, closeEnough);
+			walkToTarget(golem);
 		}
+	}
+
+	/**
+	 * Le blé se récolte en marchant dessus ; la canne et le bambou, depuis une case libre à côté
+	 * (la canne borde l'eau, et le bambou bloque le passage).
+	 */
+	private void walkToTarget(CopperGolem golem) {
+		if (target == null) {
+			return;
+		}
+		if (task == Task.HARVEST && ((FarmerGolem) golem).getJob().stalk() != null) {
+			BlockPos spot = standSpot((ServerLevel) golem.level(), target, golem.blockPosition());
+			if (spot != null) {
+				BehaviorUtils.setWalkAndLookTargetMemories(golem, spot, SPEED, 0);
+				return;
+			}
+		}
+		BehaviorUtils.setWalkAndLookTargetMemories(golem, target, SPEED, task == Task.HARVEST ? 0 : 1);
+	}
+
+	/** La case libre (8 voisines) d'où atteindre {@code pos}, la plus proche de {@code from} ; {@code null} s'il n'y en a pas. */
+	private static @Nullable BlockPos standSpot(ServerLevel level, BlockPos pos, BlockPos from) {
+		BlockPos best = null;
+		double bestDist = Double.MAX_VALUE;
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				BlockPos p = pos.offset(dx, 0, dz);
+				if ((dx == 0 && dz == 0) || !canStand(level, p)) {
+					continue;
+				}
+				double dist = p.distSqr(from);
+				if (dist < bestDist) {
+					best = p;
+					bestDist = dist;
+				}
+			}
+		}
+		return best;
+	}
+
+	private static boolean canStand(ServerLevel level, BlockPos p) {
+		return level.isLoaded(p)
+				&& level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+				&& level.getFluidState(p).isEmpty()
+				&& level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+				&& level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP);
 	}
 
 	private void giveUp(ServerLevel level, FarmerGolem golem, long now) {
@@ -183,20 +226,22 @@ public class FarmerWork extends Behavior<CopperGolem> {
 			idle(golem, now);
 			return;
 		}
-		double reach = job == FarmerJob.WHEAT ? 1.0 : 1.6;
-		if (isNear(golem, target, reach, 1.5)) {
+		// Tige : il suffit d'être sur une case voisine (la tige ou ses voisines le tiennent souvent à distance).
+		boolean inReach = job.stalk() == null ? isNear(golem, target, 1.0, 1.5) : isNextTo(golem, target);
+		if (inReach) {
 			golem.getNavigation().stop();
-			golem.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(job == FarmerJob.WHEAT ? target : target.above()));
-			switch (job) {
-				case WHEAT -> harvestWheat(level, golem, target);
-				case SUGAR_CANE -> harvestSugarCane(level, golem, target);
+			golem.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(job.stalk() == null ? target : target.above()));
+			if (job.stalk() == null) {
+				harvestWheat(level, golem, target);
+			} else {
+				harvestStalk(level, golem, target, job.stalk());
 			}
 			golem.setState(CopperGolemState.GETTING_ITEM);
 			actionTicks = 15;
 		} else if (++ticksOnTarget > MAX_TICKS_PER_TARGET) {
 			giveUp(level, golem, now);
 		} else if (!golem.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)) {
-			BehaviorUtils.setWalkAndLookTargetMemories(golem, target, SPEED, job == FarmerJob.WHEAT ? 0 : 1);
+			walkToTarget(golem);
 		}
 	}
 
@@ -240,17 +285,14 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		}
 	}
 
-	/** Coupe la canne au-dessus de la base (de haut en bas, pour que rien ne tombe) et garde la récolte en main. */
-	private static void harvestSugarCane(ServerLevel level, FarmerGolem golem, BlockPos base) {
-		BlockPos top = base.above();
-		while (level.getBlockState(top.above()).is(Blocks.SUGAR_CANE)) {
-			top = top.above();
-		}
+	/** Coupe la tige au-dessus de la base (de haut en bas, pour que rien ne tombe) et garde la récolte en main. */
+	private static void harvestStalk(ServerLevel level, FarmerGolem golem, BlockPos base, Block stalk) {
+		BlockPos top = base.above(stalkHeight(level, base, stalk) - 1);
 		ItemStack hand = golem.getMainHandItem();
 		for (BlockPos p = top; p.getY() > base.getY(); p = p.below()) {
 			BlockState state = level.getBlockState(p);
 			for (ItemStack drop : Block.getDrops(state, level, p, null, golem, ItemStack.EMPTY)) {
-				if (drop.is(Items.SUGAR_CANE)) {
+				if (golem.getJob().isProduct(drop)) {
 					hand = merge(hand, drop, MAX_CARRIED * 2);
 				}
 			}
@@ -293,7 +335,8 @@ public class FarmerWork extends Behavior<CopperGolem> {
 						continue;
 					}
 					double dist = p.distSqr(from);
-					if (dist < bestDist && !ignored.containsKey(p)) {
+					// Une tige entourée d'autres tiges (bambou serré) est hors d'atteinte : inutile d'essayer.
+					if (dist < bestDist && !ignored.containsKey(p) && (job.stalk() == null || standSpot(level, p, from) != null)) {
 						best = p.immutable();
 						bestDist = dist;
 					}
@@ -303,15 +346,30 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		return best;
 	}
 
-	/** Blé : le plant mûr. Canne à sucre : la base (posée sur autre chose que de la canne) d'une tige assez haute. */
+	/**
+	 * Blé : le plant mûr. Canne à sucre, bambou : la base d'une tige (posée sur autre chose que la tige)
+	 * assez haute, ou qui ne peut plus pousser parce qu'un bloc la coiffe.
+	 */
 	private static boolean isRipe(ServerLevel level, BlockPos pos, FarmerJob job) {
 		BlockState state = level.getBlockState(pos);
-		return switch (job) {
-			case WHEAT -> state.is(Blocks.WHEAT) && state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
-			case SUGAR_CANE -> state.is(Blocks.SUGAR_CANE) && !level.getBlockState(pos.below()).is(Blocks.SUGAR_CANE)
-					&& level.getBlockState(pos.above(CANE_HEIGHT - 1)).is(Blocks.SUGAR_CANE)
-					&& level.getBlockState(pos.above()).is(Blocks.SUGAR_CANE);
-		};
+		Block stalk = job.stalk();
+		if (stalk == null) {
+			return state.is(Blocks.WHEAT) && state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
+		}
+		if (!state.is(stalk) || level.getBlockState(pos.below()).is(stalk)) {
+			return false;
+		}
+		int height = stalkHeight(level, pos, stalk);
+		return height >= job.harvestHeight() || (height >= 2 && !level.getBlockState(pos.above(height)).isAir());
+	}
+
+	/** Hauteur de la tige qui part de {@code base}, base comprise. */
+	private static int stalkHeight(ServerLevel level, BlockPos base, Block stalk) {
+		int height = 1;
+		while (height < MAX_STALK && level.getBlockState(base.above(height)).is(stalk)) {
+			height++;
+		}
+		return height;
 	}
 
 	private static boolean canCarryMore(FarmerGolem golem) {
@@ -475,6 +533,12 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		double dz = golem.getZ() - (pos.getZ() + 0.5);
 		double dy = golem.getY() - pos.getY();
 		return dx * dx + dz * dz <= horizontal * horizontal && Math.abs(dy) <= vertical;
+	}
+
+	/** Sur une des 8 cases voisines de {@code pos} (ou dessus), à un bloc de hauteur près. */
+	private static boolean isNextTo(CopperGolem golem, BlockPos pos) {
+		BlockPos at = golem.blockPosition();
+		return Math.abs(at.getX() - pos.getX()) <= 1 && Math.abs(at.getZ() - pos.getZ()) <= 1 && Math.abs(at.getY() - pos.getY()) <= 1;
 	}
 
 	/** Un endroit où se tenir debout, au hasard près du point d'attache. */

@@ -1,6 +1,6 @@
 # Golem fermier
 
-Un mod Fabric pour Minecraft 26.3 qui ajoute un golem fermier. Il récolte le blé mûr ou la canne à sucre autour de chez lui et range la récolte dans un coffre.
+Un mod Fabric pour Minecraft 26.3 qui ajoute un golem fermier. Il récolte le blé mûr, la canne à sucre ou le bambou autour de chez lui et range la récolte dans un coffre.
 
 Pour le construire, empilez un bloc de cuivre (n'importe lequel, ciré ou oxydé), un bloc de redstone, puis une meule de foin. Le golem apparaît quand la meule est posée. Un œuf d'apparition est aussi disponible en créatif.
 
@@ -12,6 +12,9 @@ Un clic droit sur le golem avec un objet lui donne sa spécialisation :
 
 - **Blé** (blé ou graines de blé, spécialisation par défaut) : il récolte le blé mûr et replante. Son nez est rouge.
 - **Canne à sucre** : il coupe la canne quand elle atteint 3 blocs de haut, en laissant la base pour qu'elle repousse. Il travaille depuis le bord, la canne poussant au bord de l'eau. Son nez est vert clair.
+- **Bambou** : il coupe le bambou quand il atteint 10 blocs de haut, en laissant la base. Son nez est vert vif. Le bambou bloque le passage : le golem ne coupe que les tiges qui ont une case libre à côté (diagonales comprises). Plantez-le en rangées qu'il peut longer.
+
+La canne et le bambou sont aussi coupés plus tôt si un bloc au-dessus les empêche de pousser.
 
 S'il porte encore la récolte de son ancienne spécialisation, il va d'abord la ranger.
 

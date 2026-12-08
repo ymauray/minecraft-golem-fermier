@@ -1,11 +1,11 @@
 import javax.imageio.ImageIO; import java.awt.Color; import java.awt.image.BufferedImage; import java.io.File;
-/** Recolore la texture du golem de cuivre en tons paille/foin. Usage : Recolor in.png out.png [nez:x0,y0,x1,y1 [teinte du nez en degrés, 0 = rouge]] */
+/** Recolore la texture du golem de cuivre en tons paille/foin. Usage : Recolor in.png out.png [nez:x0,y0,x1,y1 [teinte du nez en degrés, 0 = rouge [clair]]] */
 public class Recolor { public static void main(String[] a) throws Exception {
  BufferedImage in = ImageIO.read(new File(a[0]));
  BufferedImage out = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
  int[] red = a.length > 2 ? java.util.Arrays.stream(a[2].split(",")).mapToInt(Integer::parseInt).toArray() : null;
  float noseHue = a.length > 3 ? Integer.parseInt(a[3]) / 360f : 0f;
- boolean light = noseHue != 0f; // les autres couleurs que le rouge sont éclaircies
+ boolean light = a.length > 4 && a[4].equals("clair"); // nez éclairci et moins saturé
  for (int y=0;y<in.getHeight();y++) for (int x=0;x<in.getWidth();x++){
   int c=in.getRGB(x,y); int alpha=(c>>>24)&0xff;
   if(alpha==0){out.setRGB(x,y,0);continue;}

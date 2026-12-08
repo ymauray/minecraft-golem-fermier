@@ -8,11 +8,13 @@ import net.minecraft.world.entity.animal.golem.CopperGolem;
 
 /**
  * Même modèle et mêmes animations que le golem de cuivre, avec une texture couleur paille.
- * La couleur du nez dépend de la spécialisation : rouge pour le blé, vert clair pour la canne à sucre.
+ * La couleur du nez dépend de la spécialisation : rouge pour le blé, vert clair pour la canne à sucre,
+ * vert vif pour le bambou.
  */
 public class FarmerGolemRenderer extends CopperGolemRenderer {
 	private static final Identifier TEXTURE = GolemFermier.id("textures/entity/farmer_golem.png");
 	private static final Identifier TEXTURE_SUGAR_CANE = GolemFermier.id("textures/entity/farmer_golem_sugar_cane.png");
+	private static final Identifier TEXTURE_BAMBOO = GolemFermier.id("textures/entity/farmer_golem_bamboo.png");
 
 	public FarmerGolemRenderer(EntityRendererProvider.Context context) {
 		super(context);
@@ -37,6 +39,7 @@ public class FarmerGolemRenderer extends CopperGolemRenderer {
 		return switch (job) {
 			case WHEAT -> TEXTURE;
 			case SUGAR_CANE -> TEXTURE_SUGAR_CANE;
+			case BAMBOO -> TEXTURE_BAMBOO;
 		};
 	}
 

@@ -3,5 +3,6 @@
   "item.golemfermier.farmer_golem_spawn_egg": "Œuf d'apparition de golem fermier",
   "message.golemfermier.job": "Golem fermier : %s",
   "job.golemfermier.wheat": "blé",
-  "job.golemfermier.sugar_cane": "canne à sucre"
+  "job.golemfermier.sugar_cane": "canne à sucre",
+  "job.golemfermier.bamboo": "bambou"
 }
