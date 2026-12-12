@@ -21,6 +21,8 @@ La canne et le bambou sont aussi coupés plus tôt si un bloc au-dessus les emp�
 
 S'il porte encore la récolte de son ancienne spécialisation, il va d'abord la ranger.
 
+Pour le blé, les pommes de terre, les carottes et les betteraves, le golem utilise aussi la poudre d'os. Quand il range sa récolte dans un coffre qui en contient, il en prend ce qu'il faut pour faire mûrir les plants de sa zone (16 au plus par voyage) et l'applique plant par plant. Ce qui reste retourne au coffre. Sans poudre d'os dans ce coffre, il vérifie de nouveau au dépôt suivant.
+
 La culture de sa spécialisation est plantée au bout de son antenne, une brindille. Un coquelicot posé sur l'antenne prend sa place.
 
 Son nom indique sa spécialisation, par exemple « Golem fermier : canne à sucre ». C'est ce nom qu'affichent les mods qui nomment l'entité visée, comme Jade. Un nom donné avec une étiquette reste prioritaire.
