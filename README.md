@@ -3,6 +3,7 @@
 [![CI](https://github.com/ymauray/minecraft-golem-fermier/actions/workflows/ci.yml/badge.svg)](https://github.com/ymauray/minecraft-golem-fermier/actions/workflows/ci.yml)
 [![Licence : CC0 1.0](https://img.shields.io/badge/licence-CC0%201.0-blue)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/ymauray/minecraft-golem-fermier)](https://github.com/ymauray/minecraft-golem-fermier/releases)
+[![repocheck](https://img.shields.io/badge/repocheck%201.3.0-100%2F100-brightgreen)](https://github.com/ymauray/repocheck)
 
 Un mod Fabric pour Minecraft 26.3 qui ajoute un golem fermier. Il récolte le blé, les pommes de terre, les carottes, les betteraves, la canne à sucre ou le bambou autour de chez lui et range la récolte dans un coffre.
 
