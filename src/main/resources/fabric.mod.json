@@ -3,7 +3,7 @@
 	"id": "golemfermier",
 	"version": "${version}",
 	"name": "Golem Fermier",
-	"description": "Ajoute le golem fermier : cuivre + redstone + foin. Il récolte le blé, les pommes de terre, les carottes, la canne à sucre ou le bambou autour de son point d'attache et range la récolte dans un coffre. Un clic droit avec la culture voulue choisit sa spécialisation.",
+	"description": "Ajoute le golem fermier : cuivre + redstone + foin. Il récolte le blé, les pommes de terre, les carottes, les betteraves, la canne à sucre ou le bambou autour de son point d'attache et range la récolte dans un coffre. Un clic droit avec la culture voulue choisit sa spécialisation.",
 	"authors": [
 		"Yannick"
 	],

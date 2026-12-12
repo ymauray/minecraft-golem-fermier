@@ -14,6 +14,7 @@ public enum FarmerJob {
 	WHEAT(Items.WHEAT, Blocks.WHEAT, Items.WHEAT_SEEDS, Items.WHEAT_SEEDS),
 	POTATO(Items.POTATO, Blocks.POTATOES, Items.POTATO, Items.POISONOUS_POTATO),
 	CARROT(Items.CARROT, Blocks.CARROTS, Items.CARROT, null),
+	BEETROOT(Items.BEETROOT, Blocks.BEETROOTS, Items.BEETROOT_SEEDS, Items.BEETROOT_SEEDS),
 	// Tiges qu'on coupe au-dessus de la base : produit, tige, hauteur de coupe.
 	SUGAR_CANE(Items.SUGAR_CANE, Blocks.SUGAR_CANE, 3),
 	BAMBOO(Items.BAMBOO, Blocks.BAMBOO, 10);
@@ -48,7 +49,7 @@ public enum FarmerJob {
 		return stack.is(product);
 	}
 
-	/** Pour les cultures qu'on replante (blé, pomme de terre, carotte) : le plant ; {@code null} pour les tiges. */
+	/** Pour les cultures qu'on replante (blé, pomme de terre, carotte, betterave) : le plant ; {@code null} pour les tiges. */
 	public @Nullable Block crop() {
 		return crop;
 	}
@@ -76,13 +77,10 @@ public enum FarmerJob {
 		return harvestHeight;
 	}
 
-	/** La spécialisation que donne cet objet au clic droit, ou {@code null}. */
+	/** La spécialisation que donne cet objet (la récolte ou ce qui se plante) au clic droit, ou {@code null}. */
 	public static @Nullable FarmerJob fromItem(ItemStack stack) {
-		if (stack.is(Items.WHEAT_SEEDS)) {
-			return WHEAT;
-		}
 		for (FarmerJob job : values()) {
-			if (job.isProduct(stack)) {
+			if (job.isProduct(stack) || (job.seed != null && stack.is(job.seed))) {
 				return job;
 			}
 		}

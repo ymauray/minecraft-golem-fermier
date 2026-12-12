@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Tout le travail du golem fermier, autour de son point d'attache :
- * récolter le blé, les pommes de terre ou les carottes mûrs (et replanter), ou couper la canne à sucre et le bambou assez hauts (en laissant la base),
+ * récolter le blé, les pommes de terre, les carottes ou les betteraves mûrs (et replanter), ou couper la canne à sucre et le bambou assez hauts (en laissant la base),
  * ranger la récolte dans un coffre, sinon flâner près de chez lui.
  * La récolte est portée dans la main droite, les graines en trop dans la main gauche.
  */
@@ -349,7 +349,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 	}
 
 	/**
-	 * Blé, pomme de terre, carotte : le plant mûr. Canne à sucre, bambou : la base d'une tige (posée sur autre chose que la tige)
+	 * Blé, pomme de terre, carotte, betterave : le plant mûr. Canne à sucre, bambou : la base d'une tige (posée sur autre chose que la tige)
 	 * assez haute, ou qui ne peut plus pousser parce qu'un bloc la coiffe.
 	 */
 	private static boolean isRipe(ServerLevel level, BlockPos pos, FarmerJob job) {
