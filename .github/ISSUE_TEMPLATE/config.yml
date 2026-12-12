@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions et discussions / Questions and discussions
+    url: https://github.com/ymauray/minecraft-golem-fermier/discussions
+    about: Posez vos questions avant d'ouvrir une issue. / Ask questions before opening an issue.
+  - name: Vulnérabilité / Security vulnerability
+    url: https://github.com/ymauray/minecraft-golem-fermier/security/advisories/new
+    about: Signalez-la en privé, pas dans une issue publique. / Report it privately, not in a public issue.

@@ -1,5 +1,10 @@
 # Golem fermier
 
+[![CI](https://github.com/ymauray/minecraft-golem-fermier/actions/workflows/ci.yml/badge.svg)](https://github.com/ymauray/minecraft-golem-fermier/actions/workflows/ci.yml)
+[![Licence : CC0 1.0](https://img.shields.io/badge/licence-CC0%201.0-blue)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/ymauray/minecraft-golem-fermier)](https://github.com/ymauray/minecraft-golem-fermier/releases)
+[![repocheck](https://img.shields.io/badge/repocheck%201.3.0-100%2F100-brightgreen)](https://github.com/ymauray/repocheck)
+
 Un mod Fabric pour Minecraft 26.3 qui ajoute un golem fermier. Il récolte le blé, les pommes de terre, les carottes, les betteraves, la canne à sucre ou le bambou autour de chez lui et range la récolte dans un coffre.
 
 Pour le construire, empilez un bloc de cuivre (n'importe lequel, ciré ou oxydé), un bloc de redstone, puis une meule de foin. Le golem apparaît quand la meule est posée. Un œuf d'apparition est aussi disponible en créatif.
@@ -38,6 +43,13 @@ Le mod demande Fabric Loader 0.20 ou plus récent et Fabric API. Il ajoute une c
 ```
 
 Le jar se trouve dans `build/libs/`. Il faut Java 25.
+
+## Intégration continue et releases
+
+- **CI** (`.github/workflows/ci.yml`) : à chaque push sur `main` et à chaque pull request, GitHub Actions compile le mod avec `./gradlew build` sous Java 25 et garde le jar en artefact. Les tests en jeu (un serveur lancé avec `./gradlew runServer`) se font à la main : la CI ne les lance pas.
+- **Release** (`.github/workflows/release.yml`) : pousser un tag `vX.Y.Z` compile le mod et crée la release GitHub avec les jars joints. Le tag doit correspondre à `version` dans `gradle.properties`.
+- **Modrinth** : la publication sur Modrinth est manuelle, hors de ce dépôt. Le texte de la page est dans [`docs/modrinth.md`](docs/modrinth.md).
+- **Dependabot** propose chaque semaine les mises à jour de Gradle et des actions.
 
 ## Textures
 

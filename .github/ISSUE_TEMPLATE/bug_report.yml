@@ -1,0 +1,58 @@
+name: Signaler un bug / Bug report
+description: Le golem ne fait pas ce qu'il devrait / The golem doesn't behave as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Que s'est-il passé ? / What happened?
+      description: Ce que vous avez vu, et ce que vous attendiez. / What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Comment le reproduire / How to reproduce
+      description: La spécialisation du golem, la disposition du champ et du coffre, ce que vous avez fait. Une capture aide beaucoup. / The golem's specialization, the field and chest layout, what you did. A screenshot helps a lot.
+      placeholder: |
+        1. Construire un golem, le spécialiser en canne à sucre
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: job
+    attributes:
+      label: Spécialisation / Specialization
+      options:
+        - Blé / Wheat
+        - Pommes de terre / Potatoes
+        - Carottes / Carrots
+        - Betteraves / Beetroots
+        - Canne à sucre / Sugar cane
+        - Bambou / Bamboo
+        - Sans rapport / Not related
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Golem fermier, Minecraft, Fabric Loader, Fabric API
+      placeholder: Golem fermier 1.1.0, Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.167.0+26.3
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Où ? / Where?
+      options:
+        - Solo / Singleplayer
+        - Serveur / Server
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Journal / Log
+      description: Une erreur de logs/latest.log ou un rapport de plantage, s'il y en a. / Any error from logs/latest.log or a crash report.
+      render: text

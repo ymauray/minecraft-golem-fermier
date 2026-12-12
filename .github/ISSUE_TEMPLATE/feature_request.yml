@@ -1,0 +1,16 @@
+name: Proposer une idée / Feature request
+description: Une nouvelle culture, un nouveau comportement... / A new crop, a new behavior...
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: L'idée / The idea
+      description: Ce que le golem devrait faire, et pourquoi. / What the golem should do, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Détails / Details
+      description: Comment ça marcherait en jeu : construction, interaction, cas particuliers. / How it would work in game: building, interaction, edge cases.
