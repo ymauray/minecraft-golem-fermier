@@ -37,22 +37,13 @@ Le jar se trouve dans `build/libs/`. Il faut Java 25.
 
 ## Textures
 
-Les textures du golem sont dérivées de celle du golem de cuivre, qui n'est pas incluse dans le dépôt. Copiez `copper_golem.png` (dans `assets/minecraft/textures/entity/copper_golem/` du jar client de Minecraft) dans `tools/vanilla/`, puis lancez :
+Toutes les textures sont dessinées par programme, sans partir d'aucune image du jeu : le golem de paille (une version par couleur de nez), l'œuf d'apparition et l'icône du mod. Seul le découpage de la texture du golem, c'est-à-dire quelle zone va sur quelle face, suit le modèle du golem de cuivre, que le mod réutilise. Pour les régénérer :
 
 ```
-java tools/Recolor.java tools/vanilla/copper_golem.png farmer_golem.png 56,0,63,4
+java tools/Textures.java src/main/resources/assets/golemfermier
 ```
 
-Le dernier argument délimite le nez. On peut ajouter la teinte du nez en degrés, puis `clair` ou `fonce` :
-
-| Texture | Arguments après `56,0,63,4` |
-|---|---|
-| `farmer_golem.png` (blé) | aucun |
-| `farmer_golem_potato.png` | `30 fonce` |
-| `farmer_golem_carrot.png` | `28` |
-| `farmer_golem_beetroot.png` | `330` |
-| `farmer_golem_sugar_cane.png` | `100 clair` |
-| `farmer_golem_bamboo.png` | `140` |
+Les couleurs des nez sont réglées dans le tableau `NOSES` du script.
 
 ## Licence
 
