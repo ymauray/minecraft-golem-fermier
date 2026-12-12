@@ -8,7 +8,7 @@ Mod Fabric pour Minecraft 26.3 (mappings Mojang, Java 25) qui ajoute un golem fe
 ./gradlew build       # compile ; le jar est dans build/libs/
 ./gradlew runClient   # jeu avec le mod
 ./gradlew runServer   # serveur de test (dossier run/, non versionné)
-java tools/Textures.java src/main/resources/assets/golemfermier   # régénère les textures
+java tools/Textures.java src/main/resources/assets/golemfermier docs   # régénère les textures et docs/icon-512.png
 ```
 
 Il n'y a pas de tests automatisés. Un changement de comportement se vérifie en jeu ou sur un serveur de test (`./gradlew runServer --console=plain`, commandes envoyées sur l'entrée standard). Sur un serveur de test sans joueur, mettre `pause-when-empty-seconds=-1` dans `run/server.properties`, sinon le monde se fige au bout d'une minute.

@@ -56,8 +56,10 @@ Le jar se trouve dans `build/libs/`, par exemple `golemfermier-1.1.0+26.3.jar` :
 Toutes les textures sont dessinées par programme, sans partir d'aucune image du jeu : le golem de paille (une version par couleur de nez), l'œuf d'apparition et l'icône du mod. Seul le découpage de la texture du golem, c'est-à-dire quelle zone va sur quelle face, suit le modèle du golem de cuivre, que le mod réutilise. Pour les régénérer :
 
 ```
-java tools/Textures.java src/main/resources/assets/golemfermier
+java tools/Textures.java src/main/resources/assets/golemfermier docs
 ```
+
+Le second argument, facultatif, écrit aussi `docs/icon-512.png` : l'icône agrandie quatre fois sans lissage, pour la page Modrinth.
 
 Les couleurs des nez sont réglées dans le tableau `NOSES` du script.
 

@@ -9,7 +9,8 @@ import javax.imageio.ImageIO;
  * le golem de paille (une texture par couleur de nez, sans la boule d'antenne), l'œuf d'apparition et l'icône du mod.
  * Seul le découpage de la texture (quelle zone va sur quelle face) suit le modèle du golem de cuivre.
  *
- * Usage : java tools/Textures.java src/main/resources/assets/golemfermier
+ * Usage : java tools/Textures.java src/main/resources/assets/golemfermier [docs]
+ * Avec le second argument, écrit aussi l'icône en 512 × 512 dans ce dossier (icon-512.png), pour la page Modrinth.
  */
 public class Textures {
 	// Paille, du plus sombre au plus clair.
@@ -43,7 +44,22 @@ public class Textures {
 			}
 		}
 		ImageIO.write(egg(), "png", new File(assets, "textures/item/farmer_golem_spawn_egg.png"));
-		ImageIO.write(icon(base), "png", new File(assets, "icon.png"));
+		BufferedImage icon = icon(base);
+		ImageIO.write(icon, "png", new File(assets, "icon.png"));
+		if (args.length > 1) {
+			ImageIO.write(scale(icon, 4), "png", new File(args[1], "icon-512.png"));
+		}
+	}
+
+	/** Agrandit une image sans lissage : chaque pixel devient un carré de {@code factor} × {@code factor}. */
+	static BufferedImage scale(BufferedImage in, int factor) {
+		BufferedImage out = new BufferedImage(in.getWidth() * factor, in.getHeight() * factor, BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < out.getHeight(); y++) {
+			for (int x = 0; x < out.getWidth(); x++) {
+				out.setRGB(x, y, in.getRGB(x / factor, y / factor));
+			}
+		}
+		return out;
 	}
 
 	// ------------------------------------------------------------------ golem
