@@ -16,9 +16,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 
+/**
+ * Point d'entrée du mod, commun au client et au serveur : enregistre la créature et son œuf d'apparition.
+ * La construction en blocs passe par {@code BlockMixin}, l'affichage par {@link GolemFermierClient}.
+ */
 public class GolemFermier implements ModInitializer {
 	public static final String MOD_ID = "golemfermier";
 
+	/** Le type de créature, de la taille du golem de cuivre, de la catégorie « divers » (ni animal, ni monstre). */
 	public static final ResourceKey<EntityType<?>> FARMER_GOLEM_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("farmer_golem"));
 	public static final EntityType<FarmerGolem> FARMER_GOLEM = Registry.register(
 			BuiltInRegistries.ENTITY_TYPE,
@@ -29,16 +34,19 @@ public class GolemFermier implements ModInitializer {
 					.clientTrackingRange(10)
 					.build(FARMER_GOLEM_KEY));
 
+	/** L'œuf d'apparition, rangé dans l'onglet créatif des œufs, juste après celui du golem de cuivre. */
 	public static final ResourceKey<Item> SPAWN_EGG_KEY = ResourceKey.create(Registries.ITEM, id("farmer_golem_spawn_egg"));
 	public static final Item FARMER_GOLEM_SPAWN_EGG = Registry.register(
 			BuiltInRegistries.ITEM,
 			SPAWN_EGG_KEY,
 			new SpawnEggItem(new Item.Properties().setId(SPAWN_EGG_KEY).spawnEgg(FARMER_GOLEM)));
 
+	/** Un identifiant dans l'espace de noms du mod, par exemple {@code golemfermier:farmer_golem}. */
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
+	/** Donne au golem les caractéristiques du golem de cuivre (vie, vitesse) et place l'œuf dans l'onglet créatif. */
 	@Override
 	public void onInitialize() {
 		FabricDefaultAttributeRegistry.register(FARMER_GOLEM, CopperGolem.createAttributes());

@@ -8,7 +8,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import org.jspecify.annotations.Nullable;
 
-/** Ce que récolte le golem fermier. On le choisit par clic droit avec l'objet correspondant. */
+/**
+ * Les spécialisations du golem fermier : ce qu'il récolte. On la choisit par clic droit avec la récolte
+ * ou ce qui se plante. Il y en a deux sortes : les cultures qu'on replante, récoltées mûres
+ * (blé, pomme de terre, carotte, betterave), et les tiges coupées au-dessus de la base (canne, bambou).
+ *
+ * <p>L'ordre des constantes sert à transmettre la spécialisation au client ; la sauvegarde utilise
+ * le nom, on peut donc ajouter une spécialisation n'importe où dans la liste.
+ */
 public enum FarmerJob {
 	// Cultures qu'on replante : produit, plant, ce qui sert à replanter, ce qu'on garde en main gauche.
 	WHEAT(Items.WHEAT, Blocks.WHEAT, Items.WHEAT_SEEDS, Items.WHEAT_SEEDS),
@@ -26,6 +33,7 @@ public enum FarmerJob {
 	private final @Nullable Block stalk;
 	private final int harvestHeight;
 
+	/** Une culture qu'on replante. */
 	FarmerJob(Item product, Block crop, Item seed, @Nullable Item offhand) {
 		this.product = product;
 		this.crop = crop;
@@ -35,6 +43,7 @@ public enum FarmerJob {
 		this.harvestHeight = 0;
 	}
 
+	/** Une tige qu'on coupe au-dessus de la base. */
 	FarmerJob(Item product, Block stalk, int harvestHeight) {
 		this.product = product;
 		this.crop = null;
@@ -49,7 +58,7 @@ public enum FarmerJob {
 		return product;
 	}
 
-	/** L'objet récolté, porté dans la main droite. */
+	/** Cet objet est-il la récolte de cette spécialisation (celle qu'il porte dans la main droite) ? */
 	public boolean isProduct(ItemStack stack) {
 		return stack.is(product);
 	}
@@ -92,14 +101,17 @@ public enum FarmerJob {
 		return null;
 	}
 
+	/** Clé de traduction du nom de la spécialisation (« blé », « canne à sucre »…), dans les fichiers lang. */
 	public String translationKey() {
 		return "job.golemfermier." + name().toLowerCase(Locale.ROOT);
 	}
 
+	/** Nom utilisé dans la sauvegarde (« wheat », « sugar_cane »…). */
 	public String serializedName() {
 		return name().toLowerCase(Locale.ROOT);
 	}
 
+	/** La spécialisation sauvegardée sous ce nom ; le blé si le nom est inconnu. */
 	public static FarmerJob fromSerializedName(String name) {
 		for (FarmerJob job : values()) {
 			if (job.serializedName().equals(name)) {

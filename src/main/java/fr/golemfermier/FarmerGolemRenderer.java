@@ -44,17 +44,23 @@ public class FarmerGolemRenderer extends CopperGolemRenderer {
 
 	private final ItemModelResolver itemModels;
 
+	/** Le rendu du golem de cuivre (modèle, yeux lumineux, objets en main), plus la culture sur l'antenne. */
 	public FarmerGolemRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.itemModels = context.getItemModelResolver();
 		this.addLayer(new CropOnAntennaLayer(this));
 	}
 
+	/** L'état de rendu étendu, avec la spécialisation et la culture à dessiner. */
 	@Override
 	public CopperGolemRenderState createRenderState() {
 		return new State();
 	}
 
+	/**
+	 * Recopie, à chaque image, ce qu'il faut savoir du golem pour le dessiner : le jeu sépare la lecture
+	 * de l'entité et le dessin. On y ajoute la spécialisation et le modèle de la culture.
+	 */
 	@Override
 	public void extractRenderState(CopperGolem entity, CopperGolemRenderState state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
@@ -68,6 +74,7 @@ public class FarmerGolemRenderer extends CopperGolemRenderer {
 		}
 	}
 
+	/** Une texture par spécialisation : elles ne diffèrent que par la couleur du nez. */
 	@Override
 	public Identifier getTextureLocation(CopperGolemRenderState state) {
 		FarmerJob job = state instanceof State farmerState ? farmerState.job : FarmerJob.WHEAT;
@@ -81,6 +88,7 @@ public class FarmerGolemRenderer extends CopperGolemRenderer {
 		};
 	}
 
+	/** L'état de rendu du golem de cuivre, plus la spécialisation et le modèle de la culture sur l'antenne. */
 	public static class State extends CopperGolemRenderState {
 		public FarmerJob job = FarmerJob.WHEAT;
 		public final ItemStackRenderState crop = new ItemStackRenderState();
@@ -92,6 +100,7 @@ public class FarmerGolemRenderer extends CopperGolemRenderer {
 			super(parent);
 		}
 
+		/** Rien à dessiner si un coquelicot occupe l'antenne (la culture est alors vide). */
 		@Override
 		public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, CopperGolemRenderState state, float yRot, float xRot) {
 			if (!(state instanceof State farmerState) || farmerState.crop.isEmpty()) {

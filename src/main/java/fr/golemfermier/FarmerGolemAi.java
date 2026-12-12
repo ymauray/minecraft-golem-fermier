@@ -18,13 +18,22 @@ import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.animal.golem.CopperGolem;
 import net.minecraft.world.entity.schedule.Activity;
 
-/** Cerveau du golem fermier : celui du golem de cuivre, avec le travail aux champs à la place du tri. */
+/**
+ * Cerveau du golem fermier : celui du golem de cuivre, avec le travail aux champs à la place du tri.
+ *
+ * <p>Le cerveau de Minecraft est fait d'« activités » qui regroupent des comportements. L'activité
+ * CORE tourne toujours (paniquer quand on est frappé, marcher, regarder, ouvrir les portes) ;
+ * l'activité IDLE porte le travail ({@link FarmerWork}) et, quand il n'a rien à faire, l'envie de
+ * regarder les joueurs proches.
+ */
 public final class FarmerGolemAi {
+	/** Les capteurs : les créatures proches (pour regarder les joueurs) et qui l'a frappé (pour paniquer). */
 	public static final Brain.Provider<CopperGolem> PROVIDER = Brain.provider(
 			List.of(SensorType.NEAREST_LIVING_ENTITIES, SensorType.HURT_BY), body -> activities());
 
-	private FarmerGolemAi() {}
+	private FarmerGolemAi() {} // pas d'instance
 
+	/** Les activités et leurs comportements, par priorité (0 avant 1). */
 	private static List<ActivityData<CopperGolem>> activities() {
 		ActivityData<CopperGolem> core = ActivityData.create(Activity.CORE, 0, ImmutableList.of(
 				new AnimalPanic<>(1.5F),

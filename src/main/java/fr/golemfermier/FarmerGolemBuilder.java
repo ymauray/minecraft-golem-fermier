@@ -9,10 +9,18 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Construction : bloc de cuivre (n'importe lequel), bloc de redstone, meule de foin, empilés. */
+/**
+ * Construction : bloc de cuivre (n'importe lequel, ciré ou oxydé), bloc de redstone, meule de foin,
+ * empilés dans cet ordre. Appelé par {@code BlockMixin} chaque fois qu'un joueur pose un bloc.
+ */
 public final class FarmerGolemBuilder {
-	private FarmerGolemBuilder() {}
+	private FarmerGolemBuilder() {} // pas d'instance
 
+	/**
+	 * Si la meule de foin qui vient d'être posée complète un golem, retire les trois blocs (avec les
+	 * particules de casse) et fait apparaître le golem à la place du bloc de cuivre, qui devient son
+	 * point d'attache. Les voisins ne sont prévenus qu'à la fin, une fois le golem en place.
+	 */
 	public static void trySpawn(ServerLevel level, BlockPos hayPos, BlockState hayState) {
 		if (!hayState.is(Blocks.HAY_BLOCK)) {
 			return;

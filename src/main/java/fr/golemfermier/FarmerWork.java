@@ -4,7 +4,10 @@ import com.google.common.collect.ImmutableMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -36,14 +39,23 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Tout le travail du golem fermier, autour de son point d'attache :
- * récolter le blé, les pommes de terre, les carottes ou les betteraves mûrs (et replanter), ou couper la canne à sucre et le bambou assez hauts (en laissant la base),
- * ranger la récolte dans un coffre, sinon flâner près de chez lui.
- * Pour les cultures replantées, s'il trouve de la poudre d'os dans le coffre où il vient de ranger sa récolte,
- * il en prend (16 au plus) et l'applique aux plants qui ne sont pas encore mûrs.
+ * <ul>
+ *   <li>récolter le blé, les pommes de terre, les carottes ou les betteraves mûrs, et replanter ;</li>
+ *   <li>ou couper la canne à sucre et le bambou assez hauts, en laissant la base ;</li>
+ *   <li>pour les cultures replantées, appliquer la poudre d'os prise dans le coffre où il vient de ranger
+ *       sa récolte (16 au plus par voyage) aux plants qui ne sont pas encore mûrs ;</li>
+ *   <li>ranger la récolte dans un coffre de sa zone ;</li>
+ *   <li>sinon, flâner près de chez lui.</li>
+ * </ul>
  * La récolte est portée dans la main droite, les graines en trop dans la main gauche.
+ *
+ * <p>C'est un seul comportement du cerveau (voir {@link FarmerGolemAi}), qui tourne en continu.
+ * Il enchaîne des tâches ({@link Task}) : à chaque fin de tâche, {@link #decide} choisit la suivante
+ * par ordre de priorité. Chaque tâche a une cible (un plant, un coffre, un endroit) ; une cible
+ * qu'il n'arrive pas à atteindre est ignorée une minute.
  */
 public class FarmerWork extends Behavior<CopperGolem> {
-	private static final int VERTICAL_RADIUS = 4;
+	private static final int VERTICAL_RADIUS = 4;          // zone de travail : ±4 blocs en hauteur
 	private static final int MAX_CARRIED = 32;          // part ranger au-delà (récolte, main droite)
 	private static final int MAX_STALK = 16;            // hauteur maximale d'une tige (bambou)
 	private static final int MAX_SEEDS = 64;            // graines en trop, main gauche
@@ -51,18 +63,40 @@ public class FarmerWork extends Behavior<CopperGolem> {
 	private static final int MAX_TICKS_PER_TARGET = 200; // 10 s pour atteindre une cible, sinon abandon
 	private static final long FORGET_AFTER = 1200L;      // une cible abandonnée est ignorée 1 min
 	private static final int STROLL_RADIUS = 5;          // flânerie autour du point d'attache
-	private static final float SPEED = 1.0F;
+	private static final float SPEED = 1.0F;              // vitesse de marche
 
-	private enum Task { IDLE, HARVEST, FERTILIZE, DEPOSIT, STROLL }
+	/** Ce que le golem est en train de faire. */
+	private enum Task {
+		/** Rien : il attend {@link #nextDecision} pour choisir la tâche suivante. */
+		IDLE,
+		/** Il va vers un plant mûr (ou la base d'une tige) pour le récolter. */
+		HARVEST,
+		/** Il va vers un plant pas encore mûr pour y appliquer la poudre d'os qu'il tient. */
+		FERTILIZE,
+		/** Il va vers un coffre pour y ranger ce qu'il porte. */
+		DEPOSIT,
+		/** Il marche vers un endroit au hasard près de chez lui. */
+		STROLL
+	}
 
+	/** Cibles abandonnées (injoignables, coffre plein) et l'heure de jeu jusqu'à laquelle les ignorer. */
 	private final Map<BlockPos, Long> ignored = new HashMap<>();
 	private Task task = Task.IDLE;
+	/** La cible de la tâche en cours : plant, base de tige, coffre ou endroit de flânerie. */
 	private @Nullable BlockPos target;
+	/** Temps passé à essayer d'atteindre la cible, pour abandonner au-delà de {@link #MAX_TICKS_PER_TARGET}. */
 	private int ticksOnTarget;
+	/** Une fois la cible atteinte : durée de l'action (animation de coupe, ouverture du coffre…). */
 	private int actionTicks;
+	/** Heure de jeu à partir de laquelle choisir une nouvelle tâche quand il ne fait rien. */
 	private long nextDecision;
+	/** Le coffre qu'il a ouvert, pour le refermer quoi qu'il arrive (voir {@link #stop}). */
 	private @Nullable Container openContainer;
 
+	/**
+	 * Le comportement ne démarre que si le golem ne panique pas ; il gère lui-même ses déplacements
+	 * (WALK_TARGET) et son regard (LOOK_TARGET), exécutés par les comportements de base du cerveau.
+	 */
 	public FarmerWork() {
 		super(ImmutableMap.of(
 				MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_ABSENT,
@@ -71,22 +105,26 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		), Integer.MAX_VALUE);
 	}
 
+	/** Il ne travaille pas quand on le tient en laisse (on le déplace) ni quand il est monté dans un véhicule. */
 	@Override
 	protected boolean checkExtraStartConditions(ServerLevel level, CopperGolem body) {
 		return body instanceof FarmerGolem && !body.isLeashed() && !body.isPassenger();
 	}
 
+	/** Il s'interrompt aussi quand il panique (il a été frappé) : {@link #stop} referme alors le coffre. */
 	@Override
 	protected boolean canStillUse(ServerLevel level, CopperGolem body, long timestamp) {
 		return !body.isLeashed() && !body.isPassenger() && !body.isPanicking();
 	}
 
+	/** Au (re)démarrage, il choisit tout de suite quoi faire. */
 	@Override
 	protected void start(ServerLevel level, CopperGolem body, long timestamp) {
 		setTask(body, Task.IDLE, null);
 		nextDecision = 0;
 	}
 
+	/** À l'arrêt : ne pas laisser un coffre ouvert ni une marche en cours. */
 	@Override
 	protected void stop(ServerLevel level, CopperGolem body, long timestamp) {
 		closeContainer(body);
@@ -95,6 +133,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		body.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
 	}
 
+	/** Appelé à chaque tick tant que le comportement tourne : fait avancer la tâche en cours. */
 	@Override
 	protected void tick(ServerLevel level, CopperGolem body, long now) {
 		FarmerGolem golem = (FarmerGolem) body;
@@ -117,6 +156,11 @@ public class FarmerWork extends Behavior<CopperGolem> {
 
 	// ---------------------------------------------------------------- décision
 
+	/**
+	 * Choisit la tâche suivante, par ordre de priorité : récolter s'il a de la place, appliquer la poudre
+	 * d'os qu'il tient, ranger ce qu'il porte, sinon rentrer ou flâner. Sans rien à faire, il patiente
+	 * 2 à 5 secondes avant de regarder de nouveau.
+	 */
 	private void decide(ServerLevel level, FarmerGolem golem, long now) {
 		ignored.values().removeIf(until -> until < now);
 		BlockPos crop = canCarryMore(golem) ? findRipe(level, golem) : null;
@@ -153,11 +197,13 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		idle(golem, now + 40 + level.getRandom().nextInt(60));
 	}
 
+	/** Ne fait plus rien jusqu'à {@code next} (heure de jeu), puis choisit une nouvelle tâche. */
 	private void idle(FarmerGolem golem, long next) {
 		setTask(golem, Task.IDLE, null);
 		nextDecision = next;
 	}
 
+	/** Passe à une nouvelle tâche, remet les compteurs à zéro et part vers la cible s'il y en a une. */
 	private void setTask(CopperGolem golem, Task newTask, @Nullable BlockPos newTarget) {
 		task = newTask;
 		target = newTarget;
@@ -170,8 +216,9 @@ public class FarmerWork extends Behavior<CopperGolem> {
 	}
 
 	/**
-	 * Le blé se récolte en marchant dessus ; la canne et le bambou, depuis une case libre à côté
-	 * (la canne borde l'eau, et le bambou bloque le passage).
+	 * Envoie le golem vers la cible. Les cultures replantées se récoltent (ou reçoivent la poudre d'os)
+	 * en marchant dessus ; la canne et le bambou, depuis une case libre à côté (la canne borde l'eau,
+	 * et le bambou bloque le passage). Pour un coffre ou un endroit, il suffit d'arriver à un bloc près.
 	 */
 	private void walkToTarget(CopperGolem golem) {
 		if (target == null) {
@@ -208,14 +255,16 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		return best;
 	}
 
+	/** Une case où le golem peut se tenir : vide sur deux blocs de haut, sans eau, sur un sol solide. */
 	private static boolean canStand(ServerLevel level, BlockPos p) {
 		return level.isLoaded(p)
 				&& level.getBlockState(p).getCollisionShape(level, p).isEmpty()
 				&& level.getFluidState(p).isEmpty()
 				&& level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
-				&& level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP);
+				&& level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP);
 	}
 
+	/** Cible injoignable : il l'ignore pendant {@link #FORGET_AFTER} et passe à autre chose. */
 	private void giveUp(ServerLevel level, FarmerGolem golem, long now) {
 		if (target != null) {
 			ignored.put(target, now + FORGET_AFTER);
@@ -225,6 +274,10 @@ public class FarmerWork extends Behavior<CopperGolem> {
 
 	// ---------------------------------------------------------------- récolte
 
+	/**
+	 * Récolte : marcher jusqu'au plant, couper, puis une courte animation. Si le plant n'est plus mûr
+	 * entre-temps (un joueur l'a récolté), il choisit autre chose.
+	 */
 	private void tickHarvest(ServerLevel level, FarmerGolem golem, long now) {
 		if (target == null) {
 			idle(golem, now);
@@ -261,94 +314,6 @@ public class FarmerWork extends Behavior<CopperGolem> {
 	}
 
 	/** Récolte un plant mûr, en garde une graine (ou une pomme de terre, une carotte) pour replanter. */
-	// ---------------------------------------------------------------- poudre d'os
-
-	private void tickFertilize(ServerLevel level, FarmerGolem golem, long now) {
-		if (target == null) {
-			idle(golem, now);
-			return;
-		}
-		if (actionTicks > 0) { // petite animation après l'application
-			if (--actionTicks == 0) {
-				idle(golem, now);
-			}
-			return;
-		}
-		ItemStack boneMeal = golem.getMainHandItem();
-		if (!boneMeal.is(Items.BONE_MEAL) || !isGrowing(level, target, golem.getJob())) {
-			idle(golem, now);
-			return;
-		}
-		if (isNear(golem, target, 1.0, 1.5)) {
-			golem.getNavigation().stop();
-			golem.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(target));
-			if (BoneMealItem.growCrop(boneMeal, level, target)) {
-				level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, target, 15);
-				golem.setItemSlot(EquipmentSlot.MAINHAND, boneMeal.isEmpty() ? ItemStack.EMPTY : boneMeal);
-			}
-			golem.setState(CopperGolemState.GETTING_ITEM);
-			actionTicks = 15;
-		} else if (++ticksOnTarget > MAX_TICKS_PER_TARGET) {
-			giveUp(level, golem, now);
-		} else if (!golem.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)) {
-			walkToTarget(golem);
-		}
-	}
-
-	/** Un plant de la spécialisation qui n'est pas encore mûr. */
-	private static boolean isGrowing(ServerLevel level, BlockPos pos, FarmerJob job) {
-		BlockState state = level.getBlockState(pos);
-		return job.crop() != null && state.is(job.crop()) && state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state);
-	}
-
-	private @Nullable BlockPos findGrowing(ServerLevel level, FarmerGolem golem) {
-		FarmerJob job = golem.getJob();
-		return findNearest(level, golem, p -> isGrowing(level, p, job));
-	}
-
-	/**
-	 * Poudre d'os qu'il faudrait pour faire mûrir tous les plants de la zone : une dose fait gagner
-	 * 2 à 5 stades au blé, à la pomme de terre et à la carotte, mais 0 ou 1 à la betterave.
-	 */
-	private int boneMealNeeded(ServerLevel level, FarmerGolem golem) {
-		FarmerJob job = golem.getJob();
-		int[] needed = {0};
-		forEachInZone(level, golem, p -> {
-			BlockState state = level.getBlockState(p);
-			if (isGrowing(level, p, job) && state.getBlock() instanceof CropBlock crop) {
-				int missing = crop.getMaxAge() - crop.getAge(state);
-				needed[0] += job == FarmerJob.BEETROOT ? (missing * 4 + 2) / 3 : (missing + 2) / 3;
-			}
-		});
-		return needed[0];
-	}
-
-	/** Prend dans le coffre la poudre d'os utile, 16 au plus, dans la main droite (vide à ce moment-là). */
-	private void takeBoneMeal(ServerLevel level, FarmerGolem golem, Container container) {
-		if (golem.getJob().crop() == null || !golem.getMainHandItem().isEmpty() || !golem.getOffhandItem().isEmpty()
-				|| findRipe(level, golem) != null) {
-			return;
-		}
-		int wanted = Math.min(MAX_BONE_MEAL, boneMealNeeded(level, golem));
-		int taken = 0;
-		for (int i = 0; i < container.getContainerSize() && taken < wanted; i++) {
-			ItemStack s = container.getItem(i);
-			if (s.is(Items.BONE_MEAL)) {
-				int n = Math.min(wanted - taken, s.getCount());
-				s.shrink(n);
-				taken += n;
-			}
-		}
-		if (taken > 0) {
-			container.setChanged();
-			golem.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BONE_MEAL, taken));
-			golem.setGuaranteedDrop(EquipmentSlot.MAINHAND);
-			golem.playSound(SoundEvents.COPPER_GOLEM_ITEM_GET);
-		}
-	}
-
-	// ---------------------------------------------------------------- récolte (suite)
-
 	private static void harvestCrop(ServerLevel level, FarmerGolem golem, BlockPos pos) {
 		FarmerJob job = golem.getJob();
 		BlockState state = level.getBlockState(pos);
@@ -424,6 +389,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		return into;
 	}
 
+	/** Le plant mûr (ou la base de tige assez haute) le plus proche, à récolter. */
 	private @Nullable BlockPos findRipe(ServerLevel level, FarmerGolem golem) {
 		FarmerJob job = golem.getJob();
 		BlockPos from = golem.blockPosition();
@@ -432,7 +398,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 	}
 
 	/** Le bloc le plus proche du golem, dans sa zone et non ignoré, qui vérifie {@code test}. */
-	private @Nullable BlockPos findNearest(ServerLevel level, FarmerGolem golem, java.util.function.Predicate<BlockPos> test) {
+	private @Nullable BlockPos findNearest(ServerLevel level, FarmerGolem golem, Predicate<BlockPos> test) {
 		BlockPos from = golem.blockPosition();
 		BlockPos[] best = {null};
 		double[] bestDist = {Double.MAX_VALUE};
@@ -447,7 +413,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 	}
 
 	/** Chaque bloc chargé de la zone de travail (rayon 16 autour du point d'attache, 4 en hauteur). */
-	private static void forEachInZone(ServerLevel level, FarmerGolem golem, java.util.function.Consumer<BlockPos> action) {
+	private static void forEachInZone(ServerLevel level, FarmerGolem golem, Consumer<BlockPos> action) {
 		BlockPos home = golem.getHome();
 		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
 		int r = FarmerGolem.HOME_RADIUS;
@@ -462,7 +428,6 @@ public class FarmerWork extends Behavior<CopperGolem> {
 			}
 		}
 	}
-
 
 	/**
 	 * Blé, pomme de terre, carotte, betterave : le plant mûr. Canne à sucre, bambou : la base d'une tige (posée sur autre chose que la tige)
@@ -490,6 +455,10 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		return height;
 	}
 
+	/**
+	 * Peut-il encore récolter ? Oui tant qu'il porte moins de 32 récoltes et de 64 sous-produits,
+	 * et rien d'autre (la récolte d'une autre spécialisation, de la poudre d'os).
+	 */
 	private static boolean canCarryMore(FarmerGolem golem) {
 		ItemStack hand = golem.getMainHandItem();
 		ItemStack off = golem.getOffhandItem();
@@ -505,8 +474,107 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		return !golem.getMainHandItem().isEmpty() ? golem.getMainHandItem() : golem.getOffhandItem();
 	}
 
+	// ---------------------------------------------------------------- poudre d'os
+
+	/**
+	 * Poudre d'os : marcher jusqu'au plant, en appliquer une dose (comme un joueur, avec les particules),
+	 * puis une courte animation. Il revient ensuite à {@link #decide}, qui choisit le plant suivant.
+	 */
+	private void tickFertilize(ServerLevel level, FarmerGolem golem, long now) {
+		if (target == null) {
+			idle(golem, now);
+			return;
+		}
+		if (actionTicks > 0) { // petite animation après l'application
+			if (--actionTicks == 0) {
+				idle(golem, now);
+			}
+			return;
+		}
+		ItemStack boneMeal = golem.getMainHandItem();
+		if (!boneMeal.is(Items.BONE_MEAL) || !isGrowing(level, target, golem.getJob())) {
+			idle(golem, now);
+			return;
+		}
+		if (isNear(golem, target, 1.0, 1.5)) {
+			golem.getNavigation().stop();
+			golem.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(target));
+			if (BoneMealItem.growCrop(boneMeal, level, target)) {
+				level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, target, 15);
+				golem.setItemSlot(EquipmentSlot.MAINHAND, boneMeal.isEmpty() ? ItemStack.EMPTY : boneMeal);
+			}
+			golem.setState(CopperGolemState.GETTING_ITEM);
+			actionTicks = 15;
+		} else if (++ticksOnTarget > MAX_TICKS_PER_TARGET) {
+			giveUp(level, golem, now);
+		} else if (!golem.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)) {
+			walkToTarget(golem);
+		}
+	}
+
+	/** Un plant de la spécialisation qui n'est pas encore mûr. */
+	private static boolean isGrowing(ServerLevel level, BlockPos pos, FarmerJob job) {
+		BlockState state = level.getBlockState(pos);
+		return job.crop() != null && state.is(job.crop()) && state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state);
+	}
+
+	/** Le plant pas encore mûr le plus proche, à faire pousser avec la poudre d'os. */
+	private @Nullable BlockPos findGrowing(ServerLevel level, FarmerGolem golem) {
+		FarmerJob job = golem.getJob();
+		return findNearest(level, golem, p -> isGrowing(level, p, job));
+	}
+
+	/**
+	 * Poudre d'os qu'il faudrait pour faire mûrir tous les plants de la zone : une dose fait gagner
+	 * 2 à 5 stades au blé, à la pomme de terre et à la carotte, mais 0 ou 1 à la betterave.
+	 */
+	private int boneMealNeeded(ServerLevel level, FarmerGolem golem) {
+		FarmerJob job = golem.getJob();
+		int[] needed = {0};
+		forEachInZone(level, golem, p -> {
+			BlockState state = level.getBlockState(p);
+			if (isGrowing(level, p, job) && state.getBlock() instanceof CropBlock crop) {
+				int missing = crop.getMaxAge() - crop.getAge(state);
+				needed[0] += job == FarmerJob.BEETROOT ? (missing * 4 + 2) / 3 : (missing + 2) / 3;
+			}
+		});
+		return needed[0];
+	}
+
+	/**
+	 * Juste après un dépôt, prend dans ce même coffre la poudre d'os utile, 16 au plus, dans la main droite.
+	 * Seulement pour les cultures replantées (le bambou pousse vite, la poudre d'os est sans effet sur
+	 * la canne), les mains vides, et s'il n'y a rien de mûr à récolter d'abord.
+	 */
+	private void takeBoneMeal(ServerLevel level, FarmerGolem golem, Container container) {
+		if (golem.getJob().crop() == null || !golem.getMainHandItem().isEmpty() || !golem.getOffhandItem().isEmpty()
+				|| findRipe(level, golem) != null) {
+			return;
+		}
+		int wanted = Math.min(MAX_BONE_MEAL, boneMealNeeded(level, golem));
+		int taken = 0;
+		for (int i = 0; i < container.getContainerSize() && taken < wanted; i++) {
+			ItemStack s = container.getItem(i);
+			if (s.is(Items.BONE_MEAL)) {
+				int n = Math.min(wanted - taken, s.getCount());
+				s.shrink(n);
+				taken += n;
+			}
+		}
+		if (taken > 0) {
+			container.setChanged();
+			golem.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BONE_MEAL, taken));
+			golem.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+			golem.playSound(SoundEvents.COPPER_GOLEM_ITEM_GET);
+		}
+	}
+
 	// ---------------------------------------------------------------- rangement
 
+	/**
+	 * Rangement : marcher jusqu'au coffre, l'ouvrir (animation du golem de cuivre), vider les deux mains,
+	 * prendre éventuellement de la poudre d'os, puis refermer. Si le coffre est plein, il en cherchera un autre.
+	 */
 	private void tickDeposit(ServerLevel level, FarmerGolem golem, long now) {
 		if (target == null) {
 			idle(golem, now);
@@ -556,6 +624,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		}
 	}
 
+	/** Referme le coffre ouvert (son couvercle se rabat pour les joueurs) et remet le golem au repos. */
 	private void closeContainer(CopperGolem golem) {
 		if (openContainer != null) {
 			if (openContainer.getEntitiesWithContainerOpen().contains(golem)) {
@@ -619,6 +688,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		return hasEmpty ? 1 : Integer.MAX_VALUE;
 	}
 
+	/** L'inventaire du coffre en {@code pos} (les deux moitiés pour un grand coffre), ou {@code null}. */
 	private static @Nullable Container containerAt(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		return state.getBlock() instanceof ChestBlock chest ? ChestBlock.getContainer(chest, state, level, pos, false) : null;
@@ -649,6 +719,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 
 	// ---------------------------------------------------------------- utilitaires
 
+	/** Le golem est-il à moins de {@code horizontal} blocs du centre de {@code pos}, et de {@code vertical} en hauteur ? */
 	private static boolean isNear(CopperGolem golem, BlockPos pos, double horizontal, double vertical) {
 		double dx = golem.getX() - (pos.getX() + 0.5);
 		double dz = golem.getZ() - (pos.getZ() + 0.5);
@@ -672,7 +743,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 				if (level.isLoaded(p)
 						&& level.getBlockState(p).getCollisionShape(level, p).isEmpty()
 						&& level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
-						&& level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) {
+						&& level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) {
 					return p;
 				}
 			}

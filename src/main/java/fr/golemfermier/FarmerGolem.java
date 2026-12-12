@@ -26,48 +26,61 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Golem fermier : un golem de cuivre (même modèle, mêmes animations) qui ne s'oxyde pas,
- * ne trie pas les coffres en cuivre, et récolte le blé (ou la canne à sucre) autour de son point d'attache.
+ * ne trie pas les coffres en cuivre, et cultive autour de son point d'attache.
+ *
+ * <p>Cette classe porte ce qui est propre à la créature : son point d'attache, sa spécialisation
+ * (choisie par clic droit, sauvegardée et partagée avec le client), son nom et sa sauvegarde.
+ * Le travail lui-même est dans {@link FarmerWork}, l'affichage dans {@link FarmerGolemRenderer}.
  */
 public class FarmerGolem extends CopperGolem {
 	/** Il ne travaille que dans ce rayon autour de son point d'attache. */
 	public static final int HOME_RADIUS = 16;
 
-	/** La spécialisation, partagée avec le client pour la couleur du nez. */
+	/** La spécialisation (rang dans {@link FarmerJob}), partagée avec le client pour le nez, l'antenne et le nom. */
 	private static final EntityDataAccessor<Integer> DATA_JOB = SynchedEntityData.defineId(FarmerGolem.class, EntityDataSerializers.INT);
 
+	/** Le point d'attache, centre de sa zone de travail ; {@code null} tant qu'il n'a pas été fixé. */
 	private @Nullable BlockPos home;
+	/** Était-il en laisse au tick précédent ? Pour savoir quand on vient de le détacher. */
 	private boolean wasLeashed;
 
+	/** Appelé par le jeu pour toute création : construction, œuf, chargement d'une sauvegarde. */
 	public FarmerGolem(EntityType<? extends AbstractGolem> type, Level level) {
 		super(type, level);
 		((CopperGolemAccessor) this).golemfermier$setNextWeatheringTick(-2L); // comme s'il était ciré : jamais d'oxydation
 	}
 
+	/** Déclare la spécialisation parmi les données envoyées au client (blé par défaut). */
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_JOB, FarmerJob.WHEAT.ordinal());
 	}
 
+	/** Le cerveau du golem de cuivre, avec le travail aux champs à la place du tri des coffres en cuivre. */
 	@Override
 	protected Brain<CopperGolem> makeBrain(Brain.Packed packedBrain) {
 		return FarmerGolemAi.PROVIDER.makeBrain(this, packedBrain);
 	}
 
+	/** Le point d'attache, ou sa position actuelle s'il n'en a pas encore. */
 	public BlockPos getHome() {
 		return home != null ? home : blockPosition();
 	}
 
+	/** Fixe le point d'attache (à la construction, voir {@link FarmerGolemBuilder}). */
 	public void setHome(BlockPos pos) {
 		this.home = pos.immutable();
 	}
 
+	/** La spécialisation actuelle, lisible côté serveur comme côté client. */
 	public FarmerJob getJob() {
 		FarmerJob[] jobs = FarmerJob.values();
 		int i = entityData.get(DATA_JOB);
 		return i >= 0 && i < jobs.length ? jobs[i] : FarmerJob.WHEAT;
 	}
 
+	/** Change la spécialisation ; le client en est informé automatiquement. */
 	private void setJob(FarmerJob job) {
 		entityData.set(DATA_JOB, job.ordinal());
 	}
@@ -78,6 +91,7 @@ public class FarmerGolem extends CopperGolem {
 		return Component.translatable("entity.golemfermier.farmer_golem.job", Component.translatable(getJob().translationKey()));
 	}
 
+	/** Côté serveur : fixe le point d'attache au premier tick, et le déplace quand on le détache de la laisse. */
 	@Override
 	public void tick() {
 		super.tick();
@@ -93,6 +107,11 @@ public class FarmerGolem extends CopperGolem {
 		}
 	}
 
+	/**
+	 * Clic droit d'un joueur. Avec une récolte ou ce qui se plante (blé, graines, carotte…), il change
+	 * de spécialisation, avec des particules, un son et un message au-dessus de la barre d'objets.
+	 * Le reste est géré comme pour le golem de cuivre (main vide : il donne ce qu'il porte).
+	 */
 	@Override
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
@@ -113,6 +132,7 @@ public class FarmerGolem extends CopperGolem {
 		return super.mobInteract(player, hand);
 	}
 
+	/** Sauvegarde le point d'attache et la spécialisation (par son nom, pour résister à l'ajout de spécialisations). */
 	@Override
 	public void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
@@ -122,6 +142,7 @@ public class FarmerGolem extends CopperGolem {
 		output.putString("golemfermier_job", getJob().serializedName());
 	}
 
+	/** Relit la sauvegarde ; le golem de cuivre y relit son oxydation, qu'on désactive de nouveau. */
 	@Override
 	public void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
