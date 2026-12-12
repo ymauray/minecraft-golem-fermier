@@ -6,7 +6,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Dessine toutes les textures du golem fermier, sans partir d'aucune image du jeu :
- * le golem de paille (une texture par couleur de nez), l'œuf d'apparition et l'icône du mod.
+ * le golem de paille (une texture par couleur de nez, sans la boule d'antenne), l'œuf d'apparition et l'icône du mod.
  * Seul le découpage de la texture (quelle zone va sur quelle face) suit le modèle du golem de cuivre.
  *
  * Usage : java tools/Textures.java src/main/resources/assets/golemfermier
@@ -82,9 +82,9 @@ public class Textures {
 		// Jambes.
 		box(img, r, 0, 27, 4, 5, 4);
 		box(img, r, 16, 27, 4, 5, 4);
-		// Antenne : une brindille surmontée d'un épi.
+		// Antenne : une brindille. La boule du golem de cuivre (4×4×4 en 37,0) reste transparente :
+		// le mod plante à la place la culture de la spécialisation.
 		boxFill(img, r, 37, 8, 2, 4, 2, TWIG);
-		box(img, r, 37, 0, 4, 4, 4);
 		return img;
 	}
 
@@ -212,7 +212,6 @@ public class Textures {
 	/** L'icône : le golem vu de face, agrandi. */
 	static BufferedImage icon(BufferedImage t) {
 		int[][] view = new int[24][14];
-		blit(view, t, 41, 4, 4, 4, 5, 0);    // épi
 		blit(view, t, 39, 10, 2, 4, 6, 4);   // brindille
 		blit(view, t, 10, 10, 8, 5, 3, 8);   // visage
 		blit(view, t, 6, 21, 8, 6, 3, 13);   // corps
@@ -221,6 +220,16 @@ public class Textures {
 		blit(view, t, 4, 31, 4, 5, 3, 19);   // jambes
 		blit(view, t, 20, 31, 4, 5, 7, 19);
 		blit(view, t, 58, 2, 2, 3, 6, 11);   // nez
+		// Un épi de blé au bout de la brindille, comme en jeu.
+		String[] ear = {".a..", "aba.", ".aba", "aba.", ".a.."};
+		for (int j = 0; j < ear.length; j++) {
+			for (int i = 0; i < 4; i++) {
+				char ch = ear[j].charAt(i);
+				if (ch != '.') {
+					view[j][5 + i] = 0xff000000 | (ch == 'a' ? STRAW[5] : STRAW[3]);
+				}
+			}
+		}
 		int glow = 0xffdd99;
 		for (int x : new int[] {4, 5, 8, 9}) {
 			view[10][x] = 0xff000000 | glow;

@@ -44,6 +44,11 @@ public enum FarmerJob {
 		this.harvestHeight = harvestHeight;
 	}
 
+	/** L'objet récolté ; c'est aussi lui qui est planté au bout de l'antenne. */
+	public Item product() {
+		return product;
+	}
+
 	/** L'objet récolté, porté dans la main droite. */
 	public boolean isProduct(ItemStack stack) {
 		return stack.is(product);
