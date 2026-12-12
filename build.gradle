@@ -2,6 +2,10 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+// Version du mod suivie de la version de Minecraft visée, par exemple 1.1.0+26.3.
+// Le tag de release reste vX.Y.Z, sans le suffixe : il correspond à version dans gradle.properties.
+version = "${project.version}+${project.minecraft_version}"
+
 repositories {
 	// Add repositories to retrieve artifacts from in here.
 	// You should only use this when depending on other mods because
