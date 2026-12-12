@@ -3,6 +3,8 @@
   "item.golemfermier.farmer_golem_spawn_egg": "Farmer Golem Spawn Egg",
   "message.golemfermier.job": "Farmer Golem: %s",
   "job.golemfermier.wheat": "wheat",
+  "job.golemfermier.potato": "potatoes",
+  "job.golemfermier.carrot": "carrots",
   "job.golemfermier.sugar_cane": "sugar cane",
   "job.golemfermier.bamboo": "bamboo"
 }

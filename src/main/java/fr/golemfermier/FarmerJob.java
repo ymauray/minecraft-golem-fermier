@@ -10,16 +10,35 @@ import org.jspecify.annotations.Nullable;
 
 /** Ce que récolte le golem fermier. On le choisit par clic droit avec l'objet correspondant. */
 public enum FarmerJob {
-	WHEAT(Items.WHEAT, null, 0),
+	// Cultures qu'on replante : produit, plant, ce qui sert à replanter, ce qu'on garde en main gauche.
+	WHEAT(Items.WHEAT, Blocks.WHEAT, Items.WHEAT_SEEDS, Items.WHEAT_SEEDS),
+	POTATO(Items.POTATO, Blocks.POTATOES, Items.POTATO, Items.POISONOUS_POTATO),
+	CARROT(Items.CARROT, Blocks.CARROTS, Items.CARROT, null),
+	// Tiges qu'on coupe au-dessus de la base : produit, tige, hauteur de coupe.
 	SUGAR_CANE(Items.SUGAR_CANE, Blocks.SUGAR_CANE, 3),
 	BAMBOO(Items.BAMBOO, Blocks.BAMBOO, 10);
 
 	private final Item product;
+	private final @Nullable Block crop;
+	private final @Nullable Item seed;
+	private final @Nullable Item offhand;
 	private final @Nullable Block stalk;
 	private final int harvestHeight;
 
-	FarmerJob(Item product, @Nullable Block stalk, int harvestHeight) {
+	FarmerJob(Item product, Block crop, Item seed, @Nullable Item offhand) {
 		this.product = product;
+		this.crop = crop;
+		this.seed = seed;
+		this.offhand = offhand;
+		this.stalk = null;
+		this.harvestHeight = 0;
+	}
+
+	FarmerJob(Item product, Block stalk, int harvestHeight) {
+		this.product = product;
+		this.crop = null;
+		this.seed = null;
+		this.offhand = null;
 		this.stalk = stalk;
 		this.harvestHeight = harvestHeight;
 	}
@@ -29,9 +48,24 @@ public enum FarmerJob {
 		return stack.is(product);
 	}
 
+	/** Pour les cultures qu'on replante (blé, pomme de terre, carotte) : le plant ; {@code null} pour les tiges. */
+	public @Nullable Block crop() {
+		return crop;
+	}
+
+	/** L'objet dont une unité est prélevée sur la récolte pour replanter. */
+	public @Nullable Item seed() {
+		return seed;
+	}
+
+	/** Le sous-produit gardé en main gauche (graines en trop, pommes de terre empoisonnées), ou {@code null}. */
+	public @Nullable Item offhand() {
+		return offhand;
+	}
+
 	/**
 	 * Pour les tiges (canne à sucre, bambou) : le bloc de la tige, coupée au-dessus de la base.
-	 * {@code null} pour les cultures qu'on replante (blé).
+	 * {@code null} pour les cultures qu'on replante.
 	 */
 	public @Nullable Block stalk() {
 		return stalk;

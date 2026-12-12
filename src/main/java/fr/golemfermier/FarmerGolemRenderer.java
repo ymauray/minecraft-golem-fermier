@@ -8,11 +8,13 @@ import net.minecraft.world.entity.animal.golem.CopperGolem;
 
 /**
  * Même modèle et mêmes animations que le golem de cuivre, avec une texture couleur paille.
- * La couleur du nez dépend de la spécialisation : rouge pour le blé, vert clair pour la canne à sucre,
- * vert vif pour le bambou.
+ * La couleur du nez dépend de la spécialisation : rouge pour le blé, brun pour la pomme de terre,
+ * orange pour la carotte, vert clair pour la canne à sucre, vert vif pour le bambou.
  */
 public class FarmerGolemRenderer extends CopperGolemRenderer {
 	private static final Identifier TEXTURE = GolemFermier.id("textures/entity/farmer_golem.png");
+	private static final Identifier TEXTURE_POTATO = GolemFermier.id("textures/entity/farmer_golem_potato.png");
+	private static final Identifier TEXTURE_CARROT = GolemFermier.id("textures/entity/farmer_golem_carrot.png");
 	private static final Identifier TEXTURE_SUGAR_CANE = GolemFermier.id("textures/entity/farmer_golem_sugar_cane.png");
 	private static final Identifier TEXTURE_BAMBOO = GolemFermier.id("textures/entity/farmer_golem_bamboo.png");
 
@@ -38,6 +40,8 @@ public class FarmerGolemRenderer extends CopperGolemRenderer {
 		FarmerJob job = state instanceof State farmerState ? farmerState.job : FarmerJob.WHEAT;
 		return switch (job) {
 			case WHEAT -> TEXTURE;
+			case POTATO -> TEXTURE_POTATO;
+			case CARROT -> TEXTURE_CARROT;
 			case SUGAR_CANE -> TEXTURE_SUGAR_CANE;
 			case BAMBOO -> TEXTURE_BAMBOO;
 		};

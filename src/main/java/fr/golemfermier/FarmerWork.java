@@ -17,8 +17,8 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.animal.golem.CopperGolem;
 import net.minecraft.world.entity.animal.golem.CopperGolemState;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Tout le travail du golem fermier, autour de son point d'attache :
- * récolter le blé mûr (et replanter), ou couper la canne à sucre et le bambou assez hauts (en laissant la base),
+ * récolter le blé, les pommes de terre ou les carottes mûrs (et replanter), ou couper la canne à sucre et le bambou assez hauts (en laissant la base),
  * ranger la récolte dans un coffre, sinon flâner près de chez lui.
  * La récolte est portée dans la main droite, les graines en trop dans la main gauche.
  */
@@ -232,7 +232,7 @@ public class FarmerWork extends Behavior<CopperGolem> {
 			golem.getNavigation().stop();
 			golem.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(job.stalk() == null ? target : target.above()));
 			if (job.stalk() == null) {
-				harvestWheat(level, golem, target);
+				harvestCrop(level, golem, target);
 			} else {
 				harvestStalk(level, golem, target, job.stalk());
 			}
@@ -245,7 +245,9 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		}
 	}
 
-	private static void harvestWheat(ServerLevel level, FarmerGolem golem, BlockPos pos) {
+	/** Récolte un plant mûr, en garde une graine (ou une pomme de terre, une carotte) pour replanter. */
+	private static void harvestCrop(ServerLevel level, FarmerGolem golem, BlockPos pos) {
+		FarmerJob job = golem.getJob();
 		BlockState state = level.getBlockState(pos);
 		List<ItemStack> drops = Block.getDrops(state, level, pos, null, golem, ItemStack.EMPTY);
 
@@ -254,16 +256,16 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		ItemStack seeds = golem.getOffhandItem();
 		for (ItemStack drop : drops) {
 			ItemStack rest = drop.copy();
-			if (rest.is(Items.WHEAT_SEEDS) && !hasSeed) {
-				hasSeed = true; // une graine sert à replanter
+			if (job.seed() != null && rest.is(job.seed()) && !hasSeed) {
+				hasSeed = true; // une unité sert à replanter
 				rest.shrink(1);
 			}
 			if (rest.isEmpty()) {
 				continue;
 			}
-			if (rest.is(Items.WHEAT)) {
+			if (job.isProduct(rest)) {
 				hand = merge(hand, rest, MAX_CARRIED * 2);
-			} else if (rest.is(Items.WHEAT_SEEDS)) {
+			} else if (job.offhand() != null && rest.is(job.offhand())) {
 				seeds = merge(seeds, rest, MAX_SEEDS); // au-delà de 64, le surplus est perdu
 			}
 		}
@@ -347,14 +349,14 @@ public class FarmerWork extends Behavior<CopperGolem> {
 	}
 
 	/**
-	 * Blé : le plant mûr. Canne à sucre, bambou : la base d'une tige (posée sur autre chose que la tige)
+	 * Blé, pomme de terre, carotte : le plant mûr. Canne à sucre, bambou : la base d'une tige (posée sur autre chose que la tige)
 	 * assez haute, ou qui ne peut plus pousser parce qu'un bloc la coiffe.
 	 */
 	private static boolean isRipe(ServerLevel level, BlockPos pos, FarmerJob job) {
 		BlockState state = level.getBlockState(pos);
 		Block stalk = job.stalk();
 		if (stalk == null) {
-			return state.is(Blocks.WHEAT) && state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
+			return job.crop() != null && state.is(job.crop()) && state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
 		}
 		if (!state.is(stalk) || level.getBlockState(pos.below()).is(stalk)) {
 			return false;
@@ -377,7 +379,8 @@ public class FarmerWork extends Behavior<CopperGolem> {
 		ItemStack off = golem.getOffhandItem();
 		// S'il porte encore la récolte d'une ancienne spécialisation, il va d'abord la ranger.
 		boolean handOk = hand.isEmpty() || (golem.getJob().isProduct(hand) && hand.getCount() < MAX_CARRIED);
-		boolean offOk = off.isEmpty() || (off.is(Items.WHEAT_SEEDS) && off.getCount() < MAX_SEEDS);
+		Item extra = golem.getJob().offhand();
+		boolean offOk = off.isEmpty() || (extra != null && off.is(extra) && off.getCount() < MAX_SEEDS);
 		return handOk && offOk;
 	}
 
