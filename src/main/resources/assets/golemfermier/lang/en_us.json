@@ -1,5 +1,6 @@
 {
   "entity.golemfermier.farmer_golem": "Farmer Golem",
+  "entity.golemfermier.farmer_golem.job": "Farmer Golem: %s",
   "item.golemfermier.farmer_golem_spawn_egg": "Farmer Golem Spawn Egg",
   "message.golemfermier.job": "Farmer Golem: %s",
   "job.golemfermier.wheat": "wheat",

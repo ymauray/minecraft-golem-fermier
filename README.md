@@ -20,6 +20,8 @@ La canne et le bambou sont aussi coupés plus tôt si un bloc au-dessus les emp�
 
 S'il porte encore la récolte de son ancienne spécialisation, il va d'abord la ranger.
 
+Son nom indique sa spécialisation, par exemple « Golem fermier : canne à sucre ». C'est ce nom qu'affichent les mods qui nomment l'entité visée, comme Jade. Un nom donné avec une étiquette reste prioritaire.
+
 ## Installation
 
 Le mod demande Fabric Loader 0.20 ou plus récent et Fabric API. Il ajoute une créature : il doit donc être installé sur le client et, en multijoueur, sur le serveur.

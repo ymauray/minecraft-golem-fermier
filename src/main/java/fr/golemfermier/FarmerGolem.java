@@ -72,6 +72,12 @@ public class FarmerGolem extends CopperGolem {
 		entityData.set(DATA_JOB, job.ordinal());
 	}
 
+	/** « Golem fermier : blé », etc. Affiché par les mods qui nomment l'entité visée (Jade…) ; un nom donné par étiquette reste prioritaire. */
+	@Override
+	protected Component getTypeName() {
+		return Component.translatable("entity.golemfermier.farmer_golem.job", Component.translatable(getJob().translationKey()));
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
