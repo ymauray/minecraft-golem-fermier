@@ -1,4 +1,5 @@
 {
+  "modmenu.descriptionTranslation.golemfermier": "Adds the farmer golem: copper + redstone + hay. It harvests wheat, potatoes, carrots, sugar cane or bamboo around its home and stores the crop in a chest. Right-click it with the crop you want to choose its specialization.",
   "entity.golemfermier.farmer_golem": "Farmer Golem",
   "entity.golemfermier.farmer_golem.job": "Farmer Golem: %s",
   "item.golemfermier.farmer_golem_spawn_egg": "Farmer Golem Spawn Egg",

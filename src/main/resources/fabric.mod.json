@@ -3,10 +3,15 @@
 	"id": "golemfermier",
 	"version": "${version}",
 	"name": "Golem Fermier",
-	"description": "Ajoute le golem fermier : cuivre + redstone + foin. Il récolte le blé mûr autour de son point d'attache, replante, et range la récolte dans un coffre.",
+	"description": "Ajoute le golem fermier : cuivre + redstone + foin. Il récolte le blé, les pommes de terre, les carottes, la canne à sucre ou le bambou autour de son point d'attache et range la récolte dans un coffre. Un clic droit avec la culture voulue choisit sa spécialisation.",
 	"authors": [
 		"Yannick"
 	],
+	"contact": {
+		"homepage": "https://github.com/ymauray/minecraft-golem-fermier",
+		"sources": "https://github.com/ymauray/minecraft-golem-fermier",
+		"issues": "https://github.com/ymauray/minecraft-golem-fermier/issues"
+	},
 	"license": "CC0-1.0",
 	"icon": "assets/golemfermier/icon.png",
 	"environment": "*",
