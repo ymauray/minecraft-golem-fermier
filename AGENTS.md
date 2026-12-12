@@ -32,4 +32,5 @@ Il n'y a pas de tests automatisés. Un changement de comportement se vérifie en
 - Tout texte affiché en jeu passe par `en_us.json` et `fr_fr.json`.
 - Côté client, ne jamais créer d'`ItemStack` dans un initialiseur statique : les composants ne sont pas encore liés et le jeu plante au démarrage. Les créer à la demande.
 - Une nouvelle spécialisation demande : une constante dans `FarmerJob`, sa texture (`NOSES` dans `tools/Textures.java`) et son entrée dans `FarmerGolemRenderer`, ses traductions, puis la mise à jour du README et de `docs/modrinth.md`.
+- Publier une version ou passer à une nouvelle version de Minecraft : suivre la section « Publier une version » de `CONTRIBUTING.md`.
 - `main` est protégée : toute modification passe par une branche et une pull request, mergée en squash une fois la CI verte.
