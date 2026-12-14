@@ -8,7 +8,7 @@ Pour une nouvelle fonctionnalité ou un changement important, ouvrez d'abord une
 
 ## Environnement de développement
 
-Il faut Java 25. Gradle est fourni par le wrapper du dépôt, et Loom télécharge Minecraft 26.3 au premier build.
+Il faut Java 25. Gradle est fourni par le wrapper du dépôt, et Loom télécharge Minecraft 26.4 au premier build.
 
 ```sh
 ./gradlew build       # compile le mod ; le jar est dans build/libs/
@@ -47,10 +47,10 @@ Réservé au mainteneur. `main` est protégée : chaque changement de fichier pa
    git tag v1.2.0 && git push origin v1.2.0
    ```
 
-   Le workflow `release.yml` compile le mod et crée la [release GitHub](https://github.com/ymauray/minecraft-golem-fermier/releases) avec le jar, par exemple `golemfermier-1.2.0+26.3.jar`. Il refuse un tag qui ne correspond pas à `gradle.properties`.
+   Le workflow `release.yml` compile le mod et crée la [release GitHub](https://github.com/ymauray/minecraft-golem-fermier/releases) avec le jar, par exemple `golemfermier-1.2.0+26.4.jar`. Il refuse un tag qui ne correspond pas à `gradle.properties`.
 4. **Publier sur Modrinth**, à la main : nouvelle version du projet, avec
-   - le fichier `golemfermier-X.Y.Z+26.3.jar` de la release (pas le jar `-sources`) ;
-   - le numéro de version `X.Y.Z+26.3` ;
+   - le fichier `golemfermier-X.Y.Z+26.4.jar` de la release (pas le jar `-sources`) ;
+   - le numéro de version `X.Y.Z+26.4` ;
    - la version de Minecraft visée, le chargeur Fabric et la dépendance Fabric API, obligatoire ;
    - le canal *Release* ;
    - un journal des modifications, repris des notes de la release GitHub.
@@ -63,7 +63,7 @@ Dans une PR :
 
 1. Dans `gradle.properties`, changer `minecraft_version`, `fabric_api_version` et, si besoin, `loader_version` et `loom_version`, d'après [fabricmc.net/develop](https://fabricmc.net/develop).
 2. Corriger le code si le jeu a changé, puis vérifier le golem en jeu.
-3. Mettre à jour la version visée dans `src/main/resources/fabric.mod.json` (`"minecraft": "~26.3"`), le `README.md` et `docs/modrinth.md`.
+3. Mettre à jour la version visée dans `src/main/resources/fabric.mod.json` (`"minecraft": "~26.4"`), le `README.md` et `docs/modrinth.md`.
 4. Monter la version du mod (au moins le chiffre du milieu), puis publier comme ci-dessus. Le suffixe du jar suit tout seul : `+26.4`.
 
 Sur Modrinth, une version publiée pour l'ancien Minecraft reste disponible pour les joueurs qui y sont restés.

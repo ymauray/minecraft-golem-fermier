@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -39,7 +40,7 @@ public class GolemFermier implements ModInitializer {
 	public static final Item FARMER_GOLEM_SPAWN_EGG = Registry.register(
 			BuiltInRegistries.ITEM,
 			SPAWN_EGG_KEY,
-			new SpawnEggItem(new Item.Properties().setId(SPAWN_EGG_KEY).spawnEgg(FARMER_GOLEM)));
+			new SpawnEggItem(new Item.Properties().setId(SPAWN_EGG_KEY).spawns(FARMER_GOLEM).dispensed(DispenseBehaviorIds.SPAWN_EGG)));
 
 	/** Un identifiant dans l'espace de noms du mod, par exemple {@code golemfermier:farmer_golem}. */
 	public static Identifier id(String path) {
