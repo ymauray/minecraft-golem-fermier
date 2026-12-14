@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Mod Fabric pour Minecraft 26.3 (mappings Mojang, Java 25) qui ajoute un golem fermier : il récolte et replante une culture, coupe la canne à sucre ou le bambou, utilise la poudre d'os et range la récolte dans un coffre. Le comportement attendu est décrit dans le `README.md`.
+Mod Fabric pour Minecraft 26.4 (mappings Mojang, Java 25) qui ajoute un golem fermier : il récolte et replante une culture, coupe la canne à sucre ou le bambou, utilise la poudre d'os et range la récolte dans un coffre. Le comportement attendu est décrit dans le `README.md`.
 
 ## Commandes
 

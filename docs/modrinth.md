@@ -46,7 +46,7 @@ Its name shows its specialization, for example *Farmer Golem: sugar cane*. Mods 
 
 ## Installation
 
-Requires **Fabric Loader 0.20** or newer and **Fabric API**, for Minecraft **26.3**. The mod adds a new creature, so it must be installed on the client and, in multiplayer, on the server as well.
+Requires **Fabric Loader 0.20** or newer and **Fabric API**, for Minecraft **26.4**. The mod adds a new creature, so it must be installed on the client and, in multiplayer, on the server as well.
 
 The mod is translated into English and French.
 
@@ -104,7 +104,7 @@ Son nom indique sa spécialisation, par exemple *Golem fermier : canne à sucre*
 
 ## Installation
 
-Demande **Fabric Loader 0.20** ou plus récent et **Fabric API**, pour Minecraft **26.3**. Le mod ajoute une créature : il doit être installé sur le client et, en multijoueur, sur le serveur aussi.
+Demande **Fabric Loader 0.20** ou plus récent et **Fabric API**, pour Minecraft **26.4**. Le mod ajoute une créature : il doit être installé sur le client et, en multijoueur, sur le serveur aussi.
 
 Le mod est traduit en anglais et en français.
 
