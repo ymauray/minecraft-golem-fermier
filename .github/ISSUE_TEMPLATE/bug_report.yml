@@ -38,7 +38,7 @@ body:
     attributes:
       label: Versions
       description: Golem fermier, Minecraft, Fabric Loader, Fabric API
-      placeholder: Golem fermier 1.1.0, Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.167.0+26.3
+      placeholder: Golem fermier 1.1.1, Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.167.0+26.3
     validations:
       required: true
   - type: dropdown
