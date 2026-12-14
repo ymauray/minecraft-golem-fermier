@@ -64,6 +64,18 @@ Dans une PR :
 1. Dans `gradle.properties`, changer `minecraft_version`, `fabric_api_version` et, si besoin, `loader_version` et `loom_version`, d'après [fabricmc.net/develop](https://fabricmc.net/develop).
 2. Corriger le code si le jeu a changé, puis vérifier le golem en jeu.
 3. Mettre à jour la version visée dans `src/main/resources/fabric.mod.json` (`"minecraft": "~26.4"`), le `README.md` et `docs/modrinth.md`.
-4. Monter la version du mod (au moins le chiffre du milieu), puis publier comme ci-dessus. Le suffixe du jar suit tout seul : `+26.4`.
+4. Monter la version du mod, puis publier comme ci-dessus. Un simple portage, sans changement de jeu, ne monte que le dernier chiffre. Le suffixe du jar suit tout seul : `+26.4`.
 
 Sur Modrinth, une version publiée pour l'ancien Minecraft reste disponible pour les joueurs qui y sont restés.
+
+### Versions de Minecraft suivies
+
+`main` ne suit que la dernière version de Minecraft. Les nouvelles fonctionnalités n'arrivent que là. Une ancienne version de Minecraft ne reçoit que des correctifs, et seulement si un joueur en a besoin.
+
+Pour corriger une ancienne version, par exemple la 26.3 :
+
+1. Créer, si elle n'existe pas encore, la branche de maintenance `mc/26.3` à partir du dernier tag publié pour la 26.3, puis la pousser.
+2. Faire le correctif dans une branche tirée de `mc/26.3`, et ouvrir la PR vers `mc/26.3`. La CI tourne aussi sur ces branches.
+3. Monter la version : elle prend le prochain numéro libre, toutes versions de Minecraft confondues, puisqu'un tag ne sert qu'une fois.
+4. Une fois la PR mergée, pousser le tag depuis `mc/26.3`, puis publier sur Modrinth comme d'habitude. La release GitHub sort marquée *Latest* : rendre ce statut à la dernière release de `main` avec `gh release edit vX.Y.Z --latest`.
+5. Reporter le correctif sur `main` s'il s'y applique, avec sa propre PR et sa propre version.
